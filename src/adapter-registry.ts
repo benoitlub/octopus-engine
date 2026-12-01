@@ -1,3 +1,4 @@
+import { publicationBlocked } from "./execution-policy.js";
 export interface AdapterRegistration {
   id: string;
   name: string;
@@ -21,6 +22,7 @@ export interface AdapterRegistrationInput {
 }
 
 export interface ExternalMissionRequest {
+  authorizationPolicy?: {externalAction?: "allowed" | "requires-human-approval"};
   operationId: string;
   title: string;
   objective: string;
@@ -98,6 +100,7 @@ export class AdapterRegistry {
   }
 
   async execute(adapter: AdapterRegistration, mission: ExternalMissionRequest, fetchImpl: typeof fetch = fetch): Promise<ExternalMissionResult> {
+    if (publicationBlocked(mission)) return {operationId:mission.operationId,status:"waiting-authorization",summary:"Human publication veto is active.",output:{scheduled:false,published:false,reason:"HUMAN_PUBLICATION_VETO"}};
     const response = await fetchImpl(adapter.executeUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },

@@ -1,3 +1,4 @@
+import { publicationBlocked } from "./execution-policy.js";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { AdapterRegistry, type AdapterRegistrationInput } from "./adapter-registry.js";
@@ -159,6 +160,10 @@ app.post("/mission", async (c) => {
   const title = typeof body.title === "string" ? body.title : `Execute ${context.label ?? context.id}`;
   const objective = typeof body.objective === "string" ? body.objective : context.objective ?? "Process the supplied context.";
   const authorizedResources = stringList(body.authorizedResources).length ? stringList(body.authorizedResources) : stringList(body.authorize);
+  const policy = isRecord(body.authorizationPolicy) ? body.authorizationPolicy : {};
+  const authorizationPolicy = policy.externalAction === "requires-human-approval" || policy.externalAction === "allowed" ? {externalAction:policy.externalAction} as const : undefined;
+  if (publicationBlocked({requiredCapabilities,context,authorizationPolicy}))
+    return c.json({operationId,status:"waiting-authorization",output:{scheduled:false,published:false,reason:"HUMAN_PUBLICATION_VETO"}});
   const common = { operationId, missionId: operationId, contextId: context.id, requiredCapabilities };
 
   lifecycle.receive(operationId, { contextId: context.id, requiredCapabilities });
@@ -230,7 +235,7 @@ app.post("/mission", async (c) => {
   transition(operationId, "waiting-executor", "Compatible adapter selected.", { ...common, executorId: externalAdapter.id });
   transition(operationId, "executing", "External adapter execution started.", { ...common, executorId: externalAdapter.id });
   try {
-    const external = await adapters.execute(externalAdapter, { operationId, title, objective, requiredCapabilities, authorizedResources, ...(typeof body.prompt === "string" ? { prompt: body.prompt } : {}), context }, configuredAdapterFetch(externalAdapter, c.env ?? {}));
+    const external = await adapters.execute(externalAdapter, { operationId, title, objective, requiredCapabilities, authorizedResources, authorizationPolicy, ...(typeof body.prompt === "string" ? { prompt: body.prompt } : {}), context }, configuredAdapterFetch(externalAdapter, c.env ?? {}));
     if (external.status === "waiting-authorization") transition(operationId, "waiting-authorization", external.summary, { ...common, executorId: externalAdapter.id, output: external.output ?? {} });
     else if (external.status === "completed") transition(operationId, "completed", external.summary, { ...common, executorId: externalAdapter.id, output: external.output ?? {} });
     else transition(operationId, "failed", external.summary, { ...common, executorId: externalAdapter.id, output: external.output ?? {} });
