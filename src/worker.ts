@@ -1,4 +1,4 @@
-import { LocalBrainQueue, authorizeLocalBrain } from './local-brain-queue.js';
+import { ExecutionQueue, authorizeExecutionQueue } from './execution-queue.js';
 import { app } from './app.js';
 import { FeuchRoom } from './feuch-room.js';
 import type { ConfiguredAdapterEnv } from './configured-adapter.js';
@@ -12,9 +12,9 @@ type DurableObjectNamespaceLike = {
 type WorkerEnv = ConfiguredAdapterEnv & {
   MISTRAL_API_KEY?: string;
   MISTRAL_MODEL?: string;
-  LOCAL_BRAIN_QUEUE?: DurableObjectNamespaceLike;
-  LOCAL_BRAIN_CLIENT_TOKEN?: string;
-  LOCAL_BRAIN_RUNNER_TOKEN?: string;
+  EXECUTION_QUEUE?: DurableObjectNamespaceLike;
+  EXECUTION_QUEUE_CLIENT_TOKEN?: string;
+  EXECUTION_QUEUE_RUNNER_TOKEN?: string;
   FEUCH_ROOMS?: DurableObjectNamespaceLike;
 };
 
@@ -88,9 +88,9 @@ async function handleFeuchLink(request: Request, env: WorkerEnv): Promise<Respon
 
 const worker = {
   async fetch(request: Request, env: WorkerEnv, executionCtx: unknown): Promise<Response> {
-    if (new URL(request.url).pathname.startsWith('/local-brain/')) {
-      if (!await authorizeLocalBrain(request, env)) return Response.json({error:'unauthorized'}, {status:401,headers:{'cache-control':'no-store'}});
-      if (!env.LOCAL_BRAIN_QUEUE) return Response.json({error:'unavailable'}, {status:503});
+    if (new URL(request.url).pathname.startsWith('/execution-queue/')) {
+      if (!await authorizeExecutionQueue(request, env)) return Response.json({error:'unauthorized'}, {status:401,headers:{'cache-control':'no-store'}});
+      if (!env.EXECUTION_QUEUE) return Response.json({error:'unavailable'}, {status:503});
       if (request.method === 'POST') {
         const reader=request.body?.getReader();
         const chunks:Uint8Array[]=[];let size=0;
@@ -98,7 +98,7 @@ const worker = {
         const raw=new Uint8Array(size);let offset=0;for(const chunk of chunks){raw.set(chunk,offset);offset+=chunk.length;}
         request = new Request(request.url,{method:'POST',headers:{'content-type':'application/json'},body:raw});
       }
-      return env.LOCAL_BRAIN_QUEUE.get(env.LOCAL_BRAIN_QUEUE.idFromName('private-v1')).fetch(request);
+      return env.EXECUTION_QUEUE.get(env.EXECUTION_QUEUE.idFromName('private-v1')).fetch(request);
     }
     if (new URL(request.url).pathname.startsWith('/feuch-link/')) {
       return handleFeuchLink(request, env);
@@ -107,5 +107,5 @@ const worker = {
   },
 };
 
-export { FeuchRoom, LocalBrainQueue };
+export { FeuchRoom, ExecutionQueue };
 export default worker;
