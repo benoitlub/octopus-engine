@@ -12,7 +12,7 @@ function queue(){
  return new ExecutionQueue({storage:store});
 }
 const req=(path:string,method="GET",body?:unknown)=>new Request("https://test.invalid/execution-queue/"+path,{method,...(body===undefined?{}:{body:JSON.stringify(body)})});
-describe("private local brain queue",()=>{
+describe("private capability execution queue",()=>{
  it("requires distinct credentials and roles",async()=>{
  const client="c".repeat(32),runner="r".repeat(32),env={EXECUTION_QUEUE_CLIENT_TOKEN:client,EXECUTION_QUEUE_RUNNER_TOKEN:runner};
  const auth=(path:string,token:string)=>authorizeExecutionQueue(new Request("https://test.invalid/execution-queue/"+path,{headers:{authorization:"Bearer "+token}}),env);
