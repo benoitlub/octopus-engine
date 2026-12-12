@@ -20,9 +20,14 @@ service = "blacklace-publisher-worker"
 
 [durable_objects]
 bindings = [
-  { name = "FEUCH_ROOMS", class_name = "FeuchRoom" }
+  { name = "FEUCH_ROOMS", class_name = "FeuchRoom" },
+  { name = "LOCAL_BRAIN_QUEUE", class_name = "LocalBrainQueue" }
 ]
 
 [[migrations]]
 tag = "feuch-link-v1"
 new_sqlite_classes = ["FeuchRoom"]
+
+[[migrations]]
+tag = "local-brain-v1"
+new_sqlite_classes = ["LocalBrainQueue"]
