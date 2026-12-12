@@ -21,7 +21,7 @@ service = "blacklace-publisher-worker"
 [durable_objects]
 bindings = [
   { name = "FEUCH_ROOMS", class_name = "FeuchRoom" },
-  { name = "LOCAL_BRAIN_QUEUE", class_name = "LocalBrainQueue" }
+  { name = "EXECUTION_QUEUE", class_name = "ExecutionQueue" }
 ]
 
 [[migrations]]
@@ -31,3 +31,8 @@ new_sqlite_classes = ["FeuchRoom"]
 [[migrations]]
 tag = "local-brain-v1"
 new_sqlite_classes = ["LocalBrainQueue"]
+
+# Preserve existing Durable Object storage while retiring the old class name.
+[[migrations]]
+tag = "execution-queue-v2"
+renamed_classes = [{ from = "LocalBrainQueue", to = "ExecutionQueue" }]
